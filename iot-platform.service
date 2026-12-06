@@ -1,0 +1,32 @@
+[Unit]
+# Lidsky čitelný název služby zobrazovaný ve výpisech systemctl a logu journalctl
+Description=IoT Platform Tornado Service
+# Zajistí spuštění aplikace až po inicializaci síťového rozhraní (nutné pro MQTT i HTTPS)
+After=network.target
+
+[Service]
+# Načte citlivé přístupové údaje (MQTT_PASS, AIMTEC_PASS) z chráněného souboru .env
+EnvironmentFile=/home/debian/iot_project/.env
+
+# Proces běží přímo v popředí bez forkování na pozadí (standard pro Python/Tornado)
+Type=simple
+# Uživatelský účet pro běh služby (root je zde nutný kvůli vazbě na privilegovaný port 443)
+User=root
+# Pracovní adresář aplikace (odtud se načítají relativní cesty jako sensor_data.db a static/)
+WorkingDirectory=/home/debian/iot_project
+# Příkaz pro spuštění aplikace pomocí izolovaného Python interpreteru z virtuálního prostředí
+ExecStart=/home/debian/iot_project/venv/bin/python server.py
+
+# Automatický restart při jakémkoli pádu nebo ukončení procesu
+Restart=always
+# Čekací doba před dalším pokusem o spuštění (chrání systém před zahlcením při opakované chybě)
+RestartSec=5
+
+# Proměnné prostředí předávané do Python procesu
+Environment=PORT=443
+Environment=CUSTOMER_API_URL=http://147.228.124.47:443/api/export
+Environment="green_flag_TVWKMffhxx"
+
+[Install]
+# Definuje cíl (runlevel), při kterém se služba automaticky spustí po startu operačního systému
+WantedBy=multi-user.target
