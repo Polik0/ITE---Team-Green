@@ -66,6 +66,7 @@ Backend (Python):
   - ApiStatusHandler (GET /api/status): Vrací poslední naměřené hodnoty všech týmů, 24hodinové statistiky a prahové hodnoty (offline_threshold_seconds: 125, temp_alarm_limit: 25.5).
   - HealthHandler (GET /health): Healthcheck endpoint pro monitoring dostupnosti služby.
   - WebSocketHandler (WS /ws) & broadcast_to_websockets(): Spravuje aktivní WebSocket klienty a okamžitě jim odesílá nová měření.
+  - ApiHistoryHandler (GET /api/history/<tým>): Vrací posledních N historických měření zvoleného týmu z databáze ve formátu JSON pro vykreslení grafu.
   - main(): Inicializuje databázi, načte TLS certifikáty pro HTTPS, spustí MQTT klienta a periodický opakovaný export (PeriodicCallback každých 30 s).
 
 * mqtt_worker.py - Asynchronní MQTT klient (aiomqtt) odebírající topic ite26/#.
@@ -79,6 +80,7 @@ Backend (Python):
   - save_measurement(): Ukládá měření příkazem INSERT OR IGNORE (duplicity jsou ignorovány; vrací True pouze u nového záznamu).
   - get_latest_measurements() & get_24h_stats(): Vrací nejnovější hodnoty pro jednotlivé týmy a průměrnou teplotu i počet platných zpráv za posledních 24 hodin.
   - enqueue_export(), get_pending_exports(), remove_from_queue(): Spravuje perzistentní frontu pro doposlání dat při dočasném výpadku cílového API.
+  - get_team_history(): Načítá posledních N záznamů (výchozí limit 30) pro konkrétní tým seřazených chronologicky pro zobrazení v grafu.
 
 * exporter.py - Klient zákaznického REST API (Aimtec Enviserver) postavený na httpx.AsyncClient.
   - _fetch_sensors() & _get_auth(): Přihlašuje se na /api/auth/login, cachuje Bearer token (s automatickou obnovou při 401/403) a z /api/sensors dynamicky načítá sensorUUID i limity minValue a maxValue.
@@ -87,14 +89,19 @@ Backend (Python):
   - process_export() & retry_pending_exports(): Při neúspěšném HTTP požadavku uloží záznam do SQLite fronty a periodicky ho zkouší odeslat znovu.
 
 Frontend a konfigurace:
-
-* static/index.html - Šablona webového dashboardu (včetně responzivního CSS stylování) zobrazující stavové karty všech 4 týmů (BLUE, GREEN, RED, WHITE).
-* static/app.js - Klientská logika dashboardu v čistém JavaScriptu:
+- static/index.html - Šablona webového dashboardu zobrazující stavové karty všech 4 týmů (BLUE, GREEN, RED, WHITE) a sekci s přepínáním a vykreslením historického grafu (Chart.js).
+- static/style.css - Oddělené kaskádové styly pro responzivní mřížku karet, barevné rozlišení týmů, animaci teplotního alarmu i sekci grafu.
+- static/app.js - Klientská logika dashboardu v čistém JavaScriptu:
   - parseUtcTimestamp(): Parsuje UTC časová razítka ze serveru (doplňuje Z) a převádí je do lokálního času prohlížeče.
   - renderCards(): Vykresluje karty týmů, vyhodnocuje stav ONLINE / OFFLINE (limit 125 s od posledního měření) a zvýrazňuje překročení teplotního limitu (25.5 °C).
-  - fetchInitialStatus() & initWebSocket(): Načítá výchozí stav z /api/status a aktualizuje karty v reálném čase přes WS /ws (s automatickým obnovením spojení při odpojení).
-* requirements.txt - Seznam Python závislostí (tornado, aiomqtt, httpx).
-* iot-platform.service - Konfigurační soubor pro systemd zajišťující běh aplikace na pozadí, načítání proměnných z .env a automatický restart po pádu nebo rebootu serveru.
+  - renderChart() & initTeamSelector(): Vykresluje statický čárový graf (teplota, vlhkost, osvětlení) pomocí Chart.js a umožňuje přepínání mezi jednotlivými týmy.
+  - fetchInitialStatus() & initWebSocket(): Načítá výchozí stav z /api/status a historii z /api/history/<tým>, následně aktualizuje karty i aktivní graf v reálném čase přes WS /ws (s automatickým obnovením spojení).
+ 
+Senzorová stanice (MicroPython — Raspberry Pi Pico 2 W):
+- vzysilani.py - Firmware pro mikrokontrolér Raspberry Pi Pico 2 W zajišťující pravidelné měření a odesílání dat přes MQTT na topic ite26/green (každých 60 s):
+- connect_wifi() & sync_time(): Připojí desku k Wi-Fi a synchronizuje interní RTC hodiny přes NTP (ntp.zcu.cz a záložní servery) pro přesná UTC časová razítka.
+- read_sensors_payload(): Vyčítá teplotu ze senzoru DS18B20 (1-Wire, GP5), vlhkost a záložní teplotu ze senzoru AM2302/DHT22 (GP4) a intenzitu osvětlení ze senzoru BH1750 (I2C0, SDA=GP0, SCL=GP1, adresa 0x23) a sestavuje validní JSON payload.
+- main(): Řídí hlavní smyčku měření s využitím hardwarového Watchdog Timeru (WDT, 8 s), automatickým obnovením spojení při výpadku Wi-Fi/MQTT a bezpečným uzavíráním TCP soketu po každém odeslání.
 
 
 ## 3. ZÁVISLOSTI A KONFIGURACE
@@ -118,6 +125,10 @@ Hesla a přístupové údaje nejsou uloženy v Git repozitáři — aplikaci se 
 * AIMTEC_PASS     - Heslo týmu do Aimtec API (<nastavit_v_.env>)
 * PORT            - Port webového serveru (443)
 
+Konfigurace senzorové stanice (vysilani_mereni.py):
+Přístupové údaje k Wi-Fi a MQTT brokeru nejsou součástí repozitáře (v kódu jsou nahrazeny zástupnými hodnotami). Před nahráním do mikrokontroléru je nutné v horní části skriptu nastavit:
+- WIFI_SSID, WIFI_PASS - Název a heslo bezdrátové sítě
+- BROKER_USER, BROKER_PASS - Přihlašovací údaje k MQTT brokeru
 
 ## 4. SPUŠTĚNÍ A NASAZENÍ
 
@@ -148,7 +159,7 @@ Produkční nasazení jako systemd služba (Linux VM):
 ## 5. ROZDĚLENÍ ODPOVĚDNOSTI V TÝMU
 
 
-* <Polina Polkovnychenko 1> - Webový HTTPS/WebSocket server, klientský dashboard. (server.py, static/index.html, static/app.js).
+* <Polina Polkovnychenko 1> - Firmware senzorové stanice v MicroPythonu (čtení senzorů DS18B20, AM2302, BH1750 a MQTT odesílání), webový dashboard a vizualizace grafů pro jednotlivé týmy (vysilani_mereni.py, static/index.html, static/style.css, static/app.js).
 * <Tomáš Hrabák 2> - Příjem dat z MQTT, validace vstupních zpráv a databázová vrstva. Integrace se zákaznickým Aimtec REST API, správa autentizace a alertování (exporter.py, mqtt_worker.py, validator.py, database.py, iot-platform.service).
 
 
@@ -158,3 +169,6 @@ Produkční nasazení jako systemd služba (Linux VM):
 1. Chybný stav OFFLINE na dashboardu kvůli rozdílu časových zón (UTC vs. CET):
    * Problém: Časová razítka z MQTT brokeru jsou v UTC, ale neobsahují koncové Z. Prohlížeč v static/app.js je proto interpretoval jako lokální středoevropský čas (+1 h), což způsobilo zdánlivé stáří každé zprávy ~3600 sekund a zobrazení všech týmů jako OFFLINE. Současně byl původní limit 180 s delší než testovací hranice 130 s.
    * Řešení: Do static/app.js byla přidána funkce parseUtcTimestamp(), která časovým řetězcům bez zóny doplní Z před převodem na Date, práh offline stavu byl sjednocen na 125 s (čtený z /api/status) a kontrola na frontendu běží každou sekundu.
+2. Přerušovaná čára osvětlení a zkreslené měřítko v grafu:
+  * Problém: Některé týmy neposílají hodnotu osvětlení (illumination) v každé zprávě (hodnota null) nebo posílají nízké hodnoty (1 lx), což způsobovalo rozpad čáry v Chart.js a roztažení osy 0–1 přes celou výšku grafu.
+  * Řešení: V konfiguraci datasetu v static/app.js bylo zapnuto propojení mezer (spanGaps: true) a nastaven doporučený rozsah osy (min: 0, suggestedMax: 100).
