@@ -1,0 +1,137 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    position: relative;
+    border-top: 5px solid #ccc;
+}
+
+.card.blue { border-top-color: #007bff; }
+.card.green { border-top-color: #28a745; }
+.card.red { border-top-color: #dc3545; }
+.card.white { border-top-color: #6c757d; }
+
+.status-badge {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.online { background-color: #d4edda; color: #155724; }
+.offline { background-color: #f8d7da; color: #721c24; }
+
+.temp-value {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 10px 0;
+    color: #222;
+}
+
+.alarm {
+    color: #dc3545;
+    animation: blink 1s infinite;
+}
+
+.alarm-text {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+@keyframes blink {
+    50% { opacity: 0.5; }
+}
+
+.meta-info {
+    font-size: 13px;
+    color: #666;
+    margin-top: 5px;
+}
+
+.stats-box {
+    margin-top: 15px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+    font-size: 13px;
+    color: #444;
+}
+
+/* --- Sekce pro graf --- */
+.chart-section {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    margin-top: 30px;
+}
+
+.chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.chart-header h2 {
+    margin: 0;
+    color: #333;
+    font-size: 20px;
+}
+
+.team-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.team-btn {
+    padding: 8px 14px;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 13px;
+    color: #444;
+    transition: all 0.2s ease;
+}
+
+.team-btn:hover {
+    background: #f8f9fa;
+}
+
+.team-btn.blue.active { background: #007bff; border-color: #007bff; color: white; }
+.team-btn.green.active { background: #28a745; border-color: #28a745; color: white; }
+.team-btn.red.active { background: #dc3545; border-color: #dc3545; color: white; }
+.team-btn.white.active { background: #6c757d; border-color: #6c757d; color: white; }
+
+.chart-wrapper {
+    position: relative;
+    height: 350px;
+    width: 100%;
+}

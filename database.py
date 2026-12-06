@@ -151,3 +151,21 @@ def remove_from_queue(queue_id: int):
         cursor = conn.cursor()
         cursor.execute("DELETE FROM export_queue WHERE id = ?", (queue_id,))
         conn.commit()
+        
+def get_team_history(team_name: str, limit: int = 30) -> list[dict]:
+    """Vrátí posledních N měření pro konkrétní tým seřazených chronologicky (od nejstaršího)."""
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT timestamp, temperature, humidity, illumination
+            FROM (
+                SELECT id, timestamp, temperature, humidity, illumination
+                FROM measurements
+                WHERE team_name = ?
+                ORDER BY id DESC
+                LIMIT ?
+            )
+            ORDER BY id ASC
+        """, (team_name, limit))
+        return [dict(row) for row in cursor.fetchall()]

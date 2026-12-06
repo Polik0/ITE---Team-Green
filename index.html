@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Platform - Vizualizace</title>
+    <<link rel="stylesheet" href="/static/style.css?v=2">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>IoT Platforma — Stav Senzorů</h1>
+    
+    <div class="grid" id="sensor-grid">
+        <!-- Karty týmů  -->
+    </div>
+
+    <section class="chart-section">
+        <div class="chart-header">
+            <h2>Historie měření týmu</h2>
+            <div class="team-selector" id="team-selector">
+                <button class="team-btn blue active" data-team="blue">Tým BLUE</button>
+                <button class="team-btn green" data-team="green">Tým GREEN</button>
+                <button class="team-btn red" data-team="red">Tým RED</button>
+                <button class="team-btn white" data-team="white">Tým WHITE</button>
+            </div>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="teamChart"></canvas>
+        </div>
+    </section>
+
+    <script src="/static/app.js?v=2"></script>
+</body>
+</html>

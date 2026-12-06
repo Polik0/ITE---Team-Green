@@ -22,6 +22,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 ws_clients = set()
 
 
+
 def broadcast_to_websockets(data: dict):
     """Rozešle nově přijaté měření ve formátu JSON všem připojeným WebSocket klientům."""
     message = json.dumps({"type": "measurement", "data": data})
@@ -74,6 +75,17 @@ class ApiStatusHandler(tornado.web.RequestHandler):
             "temp_alarm_limit": 25.5
         })
 
+class ApiHistoryHandler(tornado.web.RequestHandler):
+    """REST API endpoint GET /api/history/<team_name> pro vykreslení grafu."""
+    def get(self, team_name: str):
+        if team_name not in ("blue", "green", "red", "white"):
+            self.set_status(400)
+            self.write({"error": "Neznámý tým"})
+            return
+        limit = int(self.get_argument("limit", "30"))
+        history = database.get_team_history(team_name, limit)
+        self.write(json.dumps(history))
+        self.set_header("Content-Type", "application/json")
 
 def make_app():
     """Registruje všechny URL routy a adresář se statickými soubory (/static/)."""
@@ -83,6 +95,7 @@ def make_app():
         (r"/health", HealthHandler),
         (r"/ws", WebSocketHandler),
         (r"/api/status", ApiStatusHandler),
+        (r"/api/history/([a-z]+)", ApiHistoryHandler),  
         (r"/static/(.*)", tornado.web.StaticFileHandler, {"path": static_path}),
     ], template_path=static_path)
 
