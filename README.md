@@ -161,6 +161,7 @@ Produkční nasazení jako systemd služba (Linux VM):
 
 * <Polina Polkovnychenko 1> - Firmware senzorové stanice v MicroPythonu (čtení senzorů DS18B20, AM2302, BH1750 a MQTT odesílání), webový dashboard a vizualizace grafů pro jednotlivé týmy (vysilani_mereni.py, static/index.html, static/style.css, static/app.js).
 * <Tomáš Hrabák 2> - Příjem dat z MQTT, validace vstupních zpráv a databázová vrstva. Integrace se zákaznickým Aimtec REST API, správa autentizace a alertování (exporter.py, mqtt_worker.py, validator.py, database.py, iot-platform.service).
+* Server.py se týká obou částí, takže za něj bereme zodpovědnost oba.
 
 
 ## 6. ŘEŠENÉ PROBLÉMY BĚHEM VÝVOJE
